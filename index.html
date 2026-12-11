@@ -1,0 +1,2690 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>thanhnhatx • Thuật Toán Hợp Nhất V27.2 (Ra Gì Đánh Đó Pro • Gộp Cầu Ngắn)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #070b14;
+      color: #f8fafc;
+      overscroll-behavior: none;
+    }
+
+    #game-frame {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      border: 0;
+      z-index: 1;
+      background: #070b14;
+    }
+
+    #robot-widget {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 8px) + 8px);
+      right: calc(env(safe-area-inset-right, 8px) + 8px);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #robot-bubble {
+      background: rgba(15, 23, 42, 0.96);
+      border: 1.5px solid rgba(56, 189, 248, 0.9);
+      color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 12px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72);
+      text-align: center;
+      pointer-events: none;
+      min-width: 184px;
+      max-width: 280px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    #robot-bubble.win {
+      border-color: rgba(34, 197, 94, 0.95);
+      background: rgba(20, 83, 45, 0.96);
+    }
+
+    #robot-bubble.lose {
+      border-color: rgba(239, 68, 68, 0.95);
+      background: rgba(127, 29, 29, 0.96);
+    }
+
+    #robot-bubble.skip {
+      border-color: rgba(251, 191, 36, 0.95);
+      background: rgba(69, 39, 9, 0.96);
+    }
+
+    .bubble-issue {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: #38bdf8;
+      line-height: 1.15;
+      margin-bottom: 2px;
+    }
+
+    #robot-bubble.win .bubble-issue { color: #86efac; }
+    #robot-bubble.lose .bubble-issue { color: #fca5a5; }
+    #robot-bubble.skip .bubble-issue { color: #fde68a; }
+
+    .bubble-pred {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fde047;
+      line-height: 1.2;
+    }
+
+    #robot-bubble.win .bubble-pred { color: #bbf7d0; }
+    #robot-bubble.lose .bubble-pred { color: #fecaca; }
+    #robot-bubble.skip .bubble-pred { color: #fef08a; }
+
+    .bubble-pattern {
+      font-size: 10px;
+      font-weight: 700;
+      color: #93c5fd;
+      margin-top: 2px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .bubble-sub {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #robot-bubble.win .bubble-pattern { color: #dcfce7; }
+    #robot-bubble.lose .bubble-pattern { color: #fee2e2; }
+    #robot-bubble.skip .bubble-pattern { color: #fef3c7; }
+
+    .bot-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #robot-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(56, 189, 248, 0.9);
+      background: radial-gradient(circle at 30% 25%, #38bdf8, #1d4ed8 65%, #0f172a);
+      box-shadow: 0 8px 22px rgba(2, 132, 199, 0.55);
+      cursor: grab;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: robotFloat 2.6s ease-in-out infinite;
+    }
+
+    #robot-btn.dragging {
+      animation: none;
+      cursor: grabbing;
+      transform: scale(1.05);
+    }
+
+    #robot-btn:active {
+      transform: scale(0.94);
+    }
+
+    #history-toggle-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.8px solid rgba(250, 204, 21, 0.88);
+      background: rgba(15, 23, 42, 0.95);
+      color: #fde047;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    #history-toggle-btn:active {
+      transform: scale(0.92);
+    }
+
+    #history-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #22c55e;
+      color: #052e16;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes robotFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .robot-svg {
+      width: 42px;
+      height: 42px;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .robot-antenna-tip {
+      animation: blinkTip 1.4s infinite alternate;
+    }
+
+    @keyframes blinkTip {
+      0% { fill: #facc15; }
+      100% { fill: #22c55e; }
+    }
+
+    .robot-eye {
+      transform-origin: center;
+      animation: eyeBlink 3.6s infinite;
+    }
+
+    @keyframes eyeBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.12); }
+    }
+
+    #history-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 8px;
+      padding-bottom: calc(env(safe-area-inset-bottom, 8px) + 8px);
+    }
+
+    #history-modal.hidden {
+      display: none;
+    }
+
+    .history-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 91dvh;
+      background: #0f172a;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #1e293b;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .sheet-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .sheet-title span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sheet-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .sheet-btn {
+      padding: 6px 9px;
+      min-height: 30px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #0f172a;
+      color: #e2e8f0;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .sheet-btn:active {
+      transform: scale(0.95);
+    }
+
+    .sheet-btn.danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .diag-bar {
+      padding: 5px 12px;
+      font-size: 10.5px;
+      color: #93c5fd;
+      background: rgba(15, 23, 42, 0.98);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #0b1120;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 4px 8px;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      padding: 7px 6px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #38bdf8;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .strategy-control-bar {
+      padding: 8px 12px;
+      background: #0b1324;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .strat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-mode-group {
+      display: flex;
+      gap: 4px;
+      background: #070b14;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+
+    .mode-chip {
+      padding: 4px 7px;
+      border-radius: 6px;
+      border: 0;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-chip.active {
+      background: #1d4ed8;
+      color: #f8fafc;
+    }
+
+    .tay-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: rgba(34, 197, 94, 0.16);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+
+    .tay-pill.tay2 {
+      background: rgba(251, 191, 36, 0.18);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fde047;
+    }
+
+    .tay-pill.tay3 {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    .tay-pill.rest {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #7dd3fc;
+    }
+
+    .pillar-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .p-mini {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 8px;
+      padding: 5px 6px;
+      text-align: center;
+    }
+
+    .p-mini-lbl {
+      font-size: 9.5px;
+      color: #94a3b8;
+    }
+
+    .p-mini-val {
+      font-size: 11.5px;
+      font-weight: 800;
+      margin-top: 1px;
+    }
+
+    .engine-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .eng-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #bae6fd;
+    }
+
+    .pattern-telemetry-box {
+      padding: 8px 12px;
+      background: #081226;
+      border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .pt-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .pt-card {
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      border-radius: 8px;
+      padding: 5px 8px;
+      min-width: 0;
+    }
+
+    .pt-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+
+    .pt-val {
+      font-size: 11px;
+      font-weight: 800;
+      color: #38bdf8;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pt-val.gold { color: #fde047; }
+    .pt-val.green { color: #4ade80; }
+    .pt-val.purple { color: #c084fc; }
+
+    .road-strip-box {
+      padding: 7px 12px;
+      background: #09101f;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .road-strip-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-weight: 700;
+      gap: 6px;
+    }
+
+    .road-strip-dots {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .dot-bead {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .dot-lon {
+      background: rgba(239, 68, 68, 0.24);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.65);
+    }
+
+    .dot-nho {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.65);
+    }
+
+    .dot-num {
+      font-size: 8px;
+      font-weight: 700;
+      opacity: 0.9;
+    }
+
+    .dot-color-pip {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      border: 1px solid #09101f;
+    }
+
+    .pip-red { background: #ef4444; }
+    .pip-green { background: #22c55e; }
+    .pip-violet { background: linear-gradient(135deg, #22c55e 50%, #a855f7 50%); }
+
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 8px 12px;
+      background: #0b1120;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      text-align: center;
+    }
+
+    .sum-item {
+      background: rgba(30, 41, 59, 0.78);
+      border-radius: 10px;
+      padding: 6px 4px;
+    }
+
+    .sum-label {
+      font-size: 9.5px;
+      color: #94a3b8;
+    }
+
+    .sum-val {
+      font-size: 13px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .sum-win { color: #4ade80; }
+    .sum-lose { color: #f87171; }
+    .sum-rate { color: #fde047; }
+    .sum-pnl { color: #38bdf8; }
+
+    .history-list {
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .hist-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 12px;
+    }
+
+    .hist-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .hist-issue {
+      font-weight: 800;
+      color: #38bdf8;
+      font-size: 11.5px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hist-pattern-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.3);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .hist-meta-sub {
+      font-size: 10px;
+      color: #93c5fd;
+      line-height: 1.3;
+    }
+
+    .hist-detail {
+      font-size: 11px;
+      color: #e2e8f0;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .hist-badge {
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-win {
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .badge-lose {
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    .badge-skip {
+      background: rgba(251, 191, 36, 0.2);
+      color: #fde047;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: #94a3b8;
+      font-size: 12px;
+      padding: 22px 8px;
+      line-height: 1.45;
+    }
+
+    .doc-wrap {
+      padding: 10px 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .doc-card {
+      background: #0b1324;
+      border: 1px solid #23355c;
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+
+    .doc-card h3 {
+      font-size: 13px;
+      color: #00e5ff;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(35, 53, 92, 0.7);
+      padding-bottom: 6px;
+    }
+
+    .doc-badge {
+      background: #14203b;
+      border: 1px solid #00e5ff;
+      color: #00e5ff;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .doc-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .doc-pbox {
+      background: #070b16;
+      border: 1px solid #23355c;
+      border-radius: 9px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+
+    .doc-ptitle { font-size: 10px; color: #94a3b8; }
+    .doc-pval { font-size: 13.5px; font-weight: 800; margin: 2px 0; }
+    .doc-pdesc { font-size: 10px; color: #cbd5e1; line-height: 1.25; }
+
+    .doc-list {
+      padding-left: 16px;
+      font-size: 11.8px;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    .doc-list li { margin-bottom: 5px; }
+    .hl-g { color: #00ff88; font-weight: 700; }
+    .hl-a { color: #fbbf24; font-weight: 700; }
+    .hl-r { color: #ff4d6d; font-weight: 700; }
+    .hl-c { color: #00e5ff; font-weight: 700; }
+
+    .road-search-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .road-search-bar input,
+    .road-search-bar select {
+      background: #070b16;
+      color: #f8fafc;
+      border: 1px solid #23355c;
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 12px;
+      min-height: 34px;
+    }
+
+    .road-search-bar input { flex: 1; }
+
+    .r-group-box {
+      background: #14203b;
+      border: 1px solid #23355c;
+      border-radius: 10px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+    }
+
+    .r-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fbbf24;
+      margin-bottom: 6px;
+    }
+
+    .r-items-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .r-item-row {
+      background: #091020;
+      border-left: 3px solid #00e5ff;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .r-item-row.matched {
+      border-left-color: #00ff88;
+      background: rgba(0, 255, 136, 0.08);
+    }
+
+    .r-item-cap {
+      font-size: 10px;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 360px) {
+      #robot-bubble {
+        min-width: 140px;
+        max-width: 196px;
+        padding: 5px 8px;
+      }
+
+      .bubble-pred {
+        font-size: 12px;
+      }
+
+      #robot-btn {
+        width: 54px;
+        height: 54px;
+      }
+
+      #history-toggle-btn {
+        width: 40px;
+        height: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <script>
+    window.APP_CONFIG = {
+      gameUrl: "https://820005.com/#/register?invitationCode=75617725709",
+      api: {
+        stateUrl: (ts = Date.now()) =>
+          `https://draw.ar-lottery01.com/WinGo/WinGo_30S.json?ts=${ts}`,
+        historyPageUrl: (pageNo = 1, pageSize = 50, ts = Date.now()) =>
+          `https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json?pageNo=${pageNo}&pageSize=${pageSize}&ts=${ts}`,
+        timeoutMs: 6500,
+        pollIntervalMs: 2500
+      }
+    };
+  </script>
+
+  <iframe
+    id="game-frame"
+    src="https://820005.com/#/register?invitationCode=75617725709"
+    allow="fullscreen; autoplay; clipboard-write"
+  ></iframe>
+
+  <div id="robot-widget">
+    <div id="robot-bubble">
+      <div class="bubble-issue">#-- • Tay 1 (0.40%)</div>
+      <div class="bubble-pred">Dự đoán: --</div>
+      <div class="bubble-pattern">Hợp Nhất V27.2 • Ra Gì Đánh Đó Pro &amp; Cầu Ngắn</div>
+      <div class="bubble-sub">Đang nạp dữ liệu WinGo 30S...</div>
+    </div>
+
+    <div class="bot-controls-row">
+      <button id="history-toggle-btn" title="Mở bảng thuật toán & thư viện cầu" aria-label="Mở bảng thuật toán và thư viện cầu">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l4 2" />
+        </svg>
+        <span id="history-badge">0</span>
+      </button>
+
+      <button id="robot-btn" title="Kéo để di chuyển trên màn hình" aria-label="Kéo để di chuyển robot">
+        <svg class="robot-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="32" y1="6" x2="32" y2="15" stroke="#e2e8f0" stroke-width="3" stroke-linecap="round" />
+          <circle class="robot-antenna-tip" cx="32" cy="5" r="4" fill="#facc15" />
+          <rect x="7" y="24" width="6" height="14" rx="3" fill="#38bdf8" />
+          <rect x="51" y="24" width="6" height="14" rx="3" fill="#38bdf8" />
+          <rect x="13" y="15" width="38" height="32" rx="11" fill="#0f172a" stroke="#e0f2fe" stroke-width="2.5" />
+          <rect x="18" y="21" width="28" height="18" rx="6" fill="#020617" />
+          <circle class="robot-eye" cx="26" cy="30" r="3.6" fill="#38bdf8" />
+          <circle class="robot-eye" cx="38" cy="30" r="3.6" fill="#38bdf8" />
+          <path d="M26 35.5C28 37.2 36 37.2 38 35.5" stroke="#22c55e" stroke-width="2.2" stroke-linecap="round" />
+          <rect x="24" y="49" width="16" height="6" rx="3" fill="#38bdf8" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="history-modal" class="hidden">
+    <div class="history-sheet">
+      <div class="sheet-header">
+        <div class="sheet-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l4 2" />
+          </svg>
+          <span>Hợp Nhất V27.2 • Ra Gì Đánh Đó Pro &amp; Cầu Ngắn</span>
+        </div>
+        <div class="sheet-actions">
+          <button id="clear-history-btn" class="sheet-btn danger">Reset</button>
+          <button id="close-history-btn" class="sheet-btn">Đóng</button>
+        </div>
+      </div>
+
+      <div id="diag-bar" class="diag-bar">API: Đang kiểm tra WinGo 30S...</div>
+
+      <div class="tab-nav">
+        <button class="tab-btn active" data-tab="live">📊 Phiên &amp; Lịch Sử</button>
+        <button class="tab-btn" data-tab="roads">📐 Thư Viện Cầu</button>
+        <button class="tab-btn" data-tab="strategy">📘 Chiến Thuật V27.2</button>
+      </div>
+
+      <!-- TAB 1: LIVE & HISTORY -->
+      <div id="tab-live" class="tab-pane active">
+        <div class="strategy-control-bar">
+          <div class="strat-row">
+            <div class="filter-mode-group" id="filter-mode-group">
+              <button class="mode-chip" data-mode="strict">Lọc Chặt (≤48đ)</button>
+              <button class="mode-chip active" data-mode="medium">Vừa &amp; Khó (≤64đ)</button>
+              <button class="mode-chip" data-mode="extreme">Mở Rộng (≤76đ)</button>
+              <button class="mode-chip" data-mode="always">Chốt Liên Tục</button>
+            </div>
+            <span id="tay-status-pill" class="tay-pill">Tay 1 • Vốn 0.40%</span>
+          </div>
+
+          <div class="pillar-mini-grid">
+            <div class="p-mini">
+              <div class="p-mini-lbl">📐 Phương Thức Cầu</div>
+              <div id="pillar-road-w" class="p-mini-val" style="color:#00e5ff;">46.0%</div>
+            </div>
+            <div class="p-mini">
+              <div class="p-mini-lbl">📊 Thống Kê Đa Tầng</div>
+              <div id="pillar-stat-w" class="p-mini-val" style="color:#00ff88;">34.0%</div>
+            </div>
+            <div class="p-mini">
+              <div class="p-mini-lbl">⚖️ Cân Bằng &amp; Nhịp</div>
+              <div id="pillar-rand-w" class="p-mini-val" style="color:#c084fc;">20.0%</div>
+            </div>
+          </div>
+
+          <div id="engine-tags" class="engine-tags">
+            <span class="eng-pill">Dạng cầu: Đang quét</span>
+            <span class="eng-pill">Độ nhiễu: --/100đ</span>
+            <span class="eng-pill">Cân bằng 20k: 50/50</span>
+            <span class="eng-pill">Kên Thép: 0 thắng / 0 thua</span>
+          </div>
+        </div>
+
+        <div class="pattern-telemetry-box">
+          <div class="pt-grid">
+            <div class="pt-card">
+              <div class="pt-lbl">🧬 Chuỗi Pattern (12 tay)</div>
+              <div id="pt-pattern-seq" class="pt-val">--</div>
+            </div>
+            <div class="pt-card">
+              <div class="pt-lbl">🎵 Nhịp Cầu Hiện Tại</div>
+              <div id="pt-rhythm-seq" class="pt-val gold">--</div>
+            </div>
+            <div class="pt-card">
+              <div class="pt-lbl">📐 Dạng Cầu Nhận Diện</div>
+              <div id="pt-road-form" class="pt-val green">--</div>
+            </div>
+            <div class="pt-card">
+              <div class="pt-lbl">⚙️ Phương Pháp Chốt</div>
+              <div id="pt-method-mode" class="pt-val purple">--</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="road-strip-box">
+          <div class="road-strip-head">
+            <span>24 TAY GẦN NHẤT (Cũ → Mới: Bên phải là tay vừa về)</span>
+            <span id="block-summary">Nhịp: --</span>
+          </div>
+          <div id="road-strip-dots" class="road-strip-dots"></div>
+        </div>
+
+        <div class="summary-bar">
+          <div class="sum-item">
+            <div class="sum-label">THẮNG</div>
+            <div id="stat-win" class="sum-val sum-win">0</div>
+          </div>
+          <div class="sum-item">
+            <div class="sum-label">THUA / BỎ</div>
+            <div id="stat-lose" class="sum-val sum-lose">0 / 0</div>
+          </div>
+          <div class="sum-item">
+            <div class="sum-label">TỈ LỆ ĐÚNG</div>
+            <div id="stat-rate" class="sum-val sum-rate">0%</div>
+          </div>
+          <div class="sum-item">
+            <div class="sum-label">LÃI/LỖ VỐN</div>
+            <div id="stat-pnl" class="sum-val sum-pnl">+0.00%</div>
+          </div>
+        </div>
+
+        <div id="history-list" class="history-list">
+          <div class="empty-msg">Đang nạp lịch sử WinGo 30S và đồng bộ Thuật Toán Hợp Nhất V27.2...</div>
+        </div>
+      </div>
+
+      <!-- TAB 2: THƯ VIỆN CẤU TRÚC CẦU -->
+      <div id="tab-roads" class="tab-pane">
+        <div class="doc-wrap">
+          <div class="doc-card">
+            <h3>
+              <span>📐 Thư Viện Cấu Trúc Cầu Chuẩn Hóa (Gộp Cầu Ngắn)</span>
+              <span class="doc-badge" id="totalRoadsBadge">0 mẫu</span>
+            </h3>
+            <div class="road-search-bar">
+              <input type="text" id="searchInput" placeholder="Tìm tên cầu (VD: Ra Gì Đánh Đó, 1-1, Bệt, 2-2)..." />
+              <select id="groupFilter">
+                <option value="ALL">Tất cả nhóm</option>
+              </select>
+            </div>
+            <div id="roadContainer"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: TÀI LIỆU CHIẾN THUẬT V27.2 -->
+      <div id="tab-strategy" class="tab-pane">
+        <div class="doc-wrap">
+          <div class="doc-card">
+            <h3>
+              <span>1. Nâng Cấp "Ra Gì Đánh Đó Pro" &amp; Xử Lý Cầu 1-1 (V27.2)</span>
+              <span class="doc-badge">5 Nhóm Cầu Chuẩn</span>
+            </h3>
+            <ul class="doc-list">
+              <li><span class="hl-g">Ra Gì Đánh Đó Pro (Adaptive Streak):</span> Phân tầng bệt 2–4 tay (bám thuận đà mạnh), bệt 5–7 tay (bám thận trọng) và bệt `>= 8` tay (tăng cảnh báo đảo chiều).</li>
+              <li><span class="hl-a">Ngưng/Né Cầu 1-1 Sâu &amp; Gộp Cầu Ngắn:</span> Gộp toàn bộ cầu ngắn (`1-1`, gãy `1-1` sang bệt 2, hồi `1-1` sau bệt, nhịp đôi `2-2`, kẹp `1-2-1`, `2-1-2`) vào nhóm <b>Cầu Ngắn &amp; Đảo Nhịp</b>. Khi `1-1` kéo dài `>= 5` nhịp, tự động tăng điểm nhiễu để ngưng/bỏ phiên chờ nhịp ổn định lại.</li>
+              <li><span class="hl-c">Cầu Bệt &amp; Bệt Gương:</span> Nhận diện bệt trung bình, bệt sâu, bẻ bệt cực đại và bệt gương `3-3`, `4-4`, `5-5`.</li>
+              <li><span class="hl-r">Cầu Con Số, Số Tím (0/5) &amp; Màu Sắc:</span> Tích hợp số tím 0/5, kép số, tam hoa số, bệt màu và đảo màu Xanh/Đỏ.</li>
+            </ul>
+          </div>
+
+          <div class="doc-card">
+            <h3>
+              <span>2. Cơ Chế Hợp Nhất 3 Trụ Cột &amp; Walk-Forward Kiểm Chứng</span>
+              <span class="doc-badge">Thang điểm 0–100</span>
+            </h3>
+            <div class="doc-pillars">
+              <div class="doc-pbox">
+                <div class="doc-ptitle">📐 Phương Thức Cầu</div>
+                <div class="doc-pval" style="color:#00e5ff;">46%</div>
+                <div class="doc-pdesc">Ra Gì Đánh Đó Pro + Cầu Ngắn + Số &amp; Màu</div>
+              </div>
+              <div class="doc-pbox">
+                <div class="doc-ptitle">📊 Thống Kê Đa Tầng</div>
+                <div class="doc-pval" style="color:#00ff88;">34%</div>
+                <div class="doc-pdesc">Markov bậc 1–2 trọng số gần &amp; entropy</div>
+              </div>
+              <div class="doc-pbox">
+                <div class="doc-ptitle">⚖️ Cân Bằng &amp; Nhịp</div>
+                <div class="doc-pval" style="color:#c084fc;">20%</div>
+                <div class="doc-pdesc">Khóa sóng ngắn/trung/dài &amp; hậu bệt</div>
+              </div>
+            </div>
+            <ul class="doc-list">
+              <li><span class="hl-g">Lọc Chặt (≤48đ):</span> Ưu tiên tín hiệu rõ nét, đồng thuận cao.</li>
+              <li><span class="hl-c">Vừa &amp; Khó (≤64đ):</span> Cân bằng bắt nhịp Ra Gì Đánh Đó, cầu ngắn &amp; bệt.</li>
+              <li><span class="hl-a">Mở Rộng (≤76đ):</span> Bắt thêm các nhịp chuyển pha và hồi cân bằng.</li>
+            </ul>
+          </div>
+
+          <div class="doc-card">
+            <h3>
+              <span>3. Quản Lý Vốn 3 Tay &amp; Nhịp Nghỉ Cắt Loạn</span>
+              <span class="doc-badge">Tổng vốn 1 kên: 2.88%</span>
+            </h3>
+            <ul class="doc-list">
+              <li><span class="hl-g">Tay 1 (0.40% vốn):</span> Thắng đi đều vốn ở Tay 1.</li>
+              <li><span class="hl-a">Tay 2 (0.80% vốn):</span> Thua gấp vốn lên Tay 2 theo nhịp mới nhất.</li>
+              <li><span class="hl-c">Nghỉ 1 kỳ sau gãy Tay 2:</span> Cắt nhịp trước khi vào Tay 3.</li>
+              <li><span class="hl-r">Tay 3 (1.68% vốn):</span> Siết ngưỡng nhiễu để bảo toàn vốn kên.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LON = "LON";
+    const NHO = "NHO";
+
+    const APP_CFG = window.APP_CONFIG || {};
+    const GAME_URL = APP_CFG.gameUrl || "https://820005.com/#/register?invitationCode=75617725709";
+    const WINGO_API = {
+      state: (ts = Date.now()) =>
+        typeof APP_CFG.api?.stateUrl === "function"
+          ? APP_CFG.api.stateUrl(ts)
+          : `https://draw.ar-lottery01.com/WinGo/WinGo_30S.json?ts=${ts}`,
+      historyPage: (pageNo = 1, pageSize = 50, ts = Date.now()) =>
+        typeof APP_CFG.api?.historyPageUrl === "function"
+          ? APP_CFG.api.historyPageUrl(pageNo, pageSize, ts)
+          : `https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json?pageNo=${pageNo}&pageSize=${pageSize}&ts=${ts}`,
+      timeoutMs: Number(APP_CFG.api?.timeoutMs) || 6500,
+      pollIntervalMs: Number(APP_CFG.api?.pollIntervalMs) || 2500
+    };
+
+    const STORAGE_KEY = "bot_prediction_eval_history_v27_2";
+    const LEARNER_KEY = "bot_road_learner_state_v27_2";
+    const SETTLED_SEQ_KEY = "bot_settled_seq_history_v27_2";
+    const LAST_KEY_STORAGE = "bot_last_settled_key_v27_2";
+    const ACTIVE_PRED_KEY = "bot_active_prediction_v27_2";
+    const WIDGET_POS_KEY = "bot_widget_pos_v27_2";
+
+    const gameFrame = document.getElementById("game-frame");
+    const robotWidget = document.getElementById("robot-widget");
+    const robotBtn = document.getElementById("robot-btn");
+    const robotBubble = document.getElementById("robot-bubble");
+
+    const historyToggleBtn = document.getElementById("history-toggle-btn");
+    const historyBadge = document.getElementById("history-badge");
+    const historyModal = document.getElementById("history-modal");
+    const closeHistoryBtn = document.getElementById("close-history-btn");
+    const clearHistoryBtn = document.getElementById("clear-history-btn");
+    const diagBar = document.getElementById("diag-bar");
+    const engineTags = document.getElementById("engine-tags");
+    const roadStripDots = document.getElementById("road-strip-dots");
+    const blockSummary = document.getElementById("block-summary");
+    const historyList = document.getElementById("history-list");
+    const statWin = document.getElementById("stat-win");
+    const statLose = document.getElementById("stat-lose");
+    const statRate = document.getElementById("stat-rate");
+    const statPnl = document.getElementById("stat-pnl");
+    const tayStatusPill = document.getElementById("tay-status-pill");
+    const pillarRoadWEl = document.getElementById("pillar-road-w");
+    const pillarStatWEl = document.getElementById("pillar-stat-w");
+    const pillarRandWEl = document.getElementById("pillar-rand-w");
+
+    const ptPatternSeqEl = document.getElementById("pt-pattern-seq");
+    const ptRhythmSeqEl = document.getElementById("pt-rhythm-seq");
+    const ptRoadFormEl = document.getElementById("pt-road-form");
+    const ptMethodModeEl = document.getElementById("pt-method-mode");
+
+    gameFrame.src = GAME_URL;
+
+    function safeReadStorage(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+
+    function safeWriteStorage(key, value) {
+      try { localStorage.setItem(key, value); } catch {}
+    }
+
+    function safeRemoveStorage(key) {
+      try { localStorage.removeItem(key); } catch {}
+    }
+
+    function compareIssues(a, b) {
+      const sa = String(a || "").trim();
+      const sb = String(b || "").trim();
+      if (sa === sb) return 0;
+      try {
+        const ba = BigInt(sa);
+        const bb = BigInt(sb);
+        return ba < bb ? -1 : (ba > bb ? 1 : 0);
+      } catch {
+        return sa.localeCompare(sb);
+      }
+    }
+
+    function loadSettledHistory() {
+      try {
+        const raw = safeReadStorage(SETTLED_SEQ_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.slice(-500) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveSettledHistory() {
+      safeWriteStorage(SETTLED_SEQ_KEY, JSON.stringify(settledHistory.slice(-500)));
+    }
+
+    function loadLastSeenSettledKey() {
+      return safeReadStorage(LAST_KEY_STORAGE) || "";
+    }
+
+    function saveLastSeenSettledKey(key) {
+      safeWriteStorage(LAST_KEY_STORAGE, key || "");
+    }
+
+    function loadActivePrediction() {
+      try {
+        const raw = safeReadStorage(ACTIVE_PRED_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed && typeof parsed === "object" && parsed.issue ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveActivePrediction(pred) {
+      if (!pred || !pred.issue || pred.issue === "--") {
+        safeRemoveStorage(ACTIVE_PRED_KEY);
+        return;
+      }
+      safeWriteStorage(ACTIVE_PRED_KEY, JSON.stringify(pred));
+    }
+
+    function loadEvalHistory() {
+      try {
+        const raw = safeReadStorage(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveEvalHistory() {
+      safeWriteStorage(STORAGE_KEY, JSON.stringify(evalHistory.slice(0, 250)));
+    }
+
+    function createDefaultLearnerState() {
+      return {
+        pillars: {
+          road: 0.46,
+          stat: 0.34,
+          rand: 0.20
+        },
+        filterMode: "medium",
+        tayStep: 1,
+        lastLossSide: null,
+        restAfterTay2: false,
+        restSkippedIssue: "",
+        lastFailedRoadName: "",
+        lossStreak: 0,
+        kenWins: 0,
+        kenLosses: 0,
+        netPnlPct: 0,
+        roads: {}
+      };
+    }
+
+    function loadLearnerState() {
+      try {
+        const raw = safeReadStorage(LEARNER_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === "object") {
+          const def = createDefaultLearnerState();
+          return {
+            ...def,
+            ...parsed,
+            pillars: { ...def.pillars, ...(parsed.pillars || {}) },
+            roads: parsed.roads || {}
+          };
+        }
+      } catch {}
+      return createDefaultLearnerState();
+    }
+
+    function saveLearnerState() {
+      safeWriteStorage(LEARNER_KEY, JSON.stringify(learnerState));
+    }
+
+    const settledHistory = loadSettledHistory();
+    let evalHistory = loadEvalHistory();
+    let learnerState = loadLearnerState();
+
+    let activePrediction = loadActivePrediction();
+    let lastSeenSettledKey = loadLastSeenSettledKey();
+    let outcomeAlertUntil = 0;
+    let outcomeMessage = null;
+    let resetAlertTimer = null;
+    let isPolling = false;
+    let diagText = "API: Đang kiểm tra WinGo 30S...";
+    let lastActiveRoadNames = new Set();
+    let lastTelemetry = {
+      roadName: "Đang quét",
+      roadGroup: "Chưa định hình",
+      patternSeqStr: "--",
+      rhythmSeqStr: "--",
+      methodName: "Đang đồng bộ",
+      diffScore: 0,
+      diffThreshold: 64,
+      entropy: 0.5,
+      balText: "50/50"
+    };
+
+    function clampWidgetToViewport() {
+      const w = robotWidget.offsetWidth || 184;
+      const h = robotWidget.offsetHeight || 120;
+      const maxX = Math.max(6, window.innerWidth - w - 6);
+      const maxY = Math.max(6, window.innerHeight - h - 6);
+      const rect = robotWidget.getBoundingClientRect();
+      if (!robotWidget.style.left || robotWidget.style.right !== "auto") return;
+      robotWidget.style.left = `${Math.max(6, Math.min(maxX, rect.left))}px`;
+      robotWidget.style.top = `${Math.max(6, Math.min(maxY, rect.top))}px`;
+    }
+
+    function applySavedWidgetPos() {
+      try {
+        const raw = safeReadStorage(WIDGET_POS_KEY);
+        if (!raw) return;
+        const pos = JSON.parse(raw);
+        if (typeof pos?.left === "number" && typeof pos?.top === "number") {
+          const w = robotWidget.offsetWidth || 184;
+          const h = robotWidget.offsetHeight || 120;
+          const maxX = Math.max(6, window.innerWidth - w - 6);
+          const maxY = Math.max(6, window.innerHeight - h - 6);
+          robotWidget.style.right = "auto";
+          robotWidget.style.left = `${Math.max(6, Math.min(maxX, pos.left))}px`;
+          robotWidget.style.top = `${Math.max(6, Math.min(maxY, pos.top))}px`;
+        }
+      } catch {}
+    }
+
+    function saveWidgetPos() {
+      const rect = robotWidget.getBoundingClientRect();
+      safeWriteStorage(WIDGET_POS_KEY, JSON.stringify({
+        left: Math.round(rect.left),
+        top: Math.round(rect.top)
+      }));
+    }
+
+    window.addEventListener("resize", clampWidgetToViewport);
+
+    function encodeBlocks(seq) {
+      if (!seq || !seq.length) return [];
+      const blocks = [];
+      let curSide = seq[0];
+      let curLen = 1;
+      for (let i = 1; i < seq.length; i++) {
+        if (seq[i] === curSide) {
+          curLen += 1;
+        } else {
+          blocks.push([curSide, curLen]);
+          curSide = seq[i];
+          curLen = 1;
+        }
+      }
+      blocks.push([curSide, curLen]);
+      return blocks;
+    }
+
+    function opp(side) {
+      return side === LON ? NHO : LON;
+    }
+
+    function vi(side) {
+      if (side === LON) return "Lớn";
+      if (side === NHO) return "Nhỏ";
+      return "Bỏ Phiên";
+    }
+
+    function shortCode(side) {
+      return side === LON ? "L" : "N";
+    }
+
+    function arraysEqual(a, b) {
+      return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => v === b[i]);
+    }
+
+    function lastLens(bl, n) {
+      return bl.slice(-n).map(b => b[1]);
+    }
+
+    function areIssuesAdjacent(prevIssue, nextIssue) {
+      const a = String(prevIssue || "").trim();
+      const b = String(nextIssue || "").trim();
+      if (!a || !b || a.length !== b.length || !/^\d+$/.test(a) || !/^\d+$/.test(b)) return false;
+      try {
+        if (a.length >= 12) {
+          const dateA = a.slice(0, 8), dateB = b.slice(0, 8);
+          const seqA = BigInt(a.slice(8)), seqB = BigInt(b.slice(8));
+          if (dateA === dateB) return seqB === seqA + 1n;
+          const y = Number(dateA.slice(0, 4)), m = Number(dateA.slice(4, 6)) - 1, d = Number(dateA.slice(6, 8));
+          const nextDate = new Date(Date.UTC(y, m, d + 1));
+          const expected = `${nextDate.getUTCFullYear()}${String(nextDate.getUTCMonth() + 1).padStart(2, "0")}${String(nextDate.getUTCDate()).padStart(2, "0")}`;
+          return dateB === expected && seqB === 1n;
+        }
+        return BigInt(b) - BigInt(a) === 1n;
+      } catch {
+        return false;
+      }
+    }
+
+    function getContiguousTail(historyArr) {
+      if (!historyArr || !historyArr.length) return [];
+      const tail = [historyArr[historyArr.length - 1]];
+      for (let i = historyArr.length - 2; i >= 0; i--) {
+        if (areIssuesAdjacent(historyArr[i].issue, tail[0].issue)) {
+          tail.unshift(historyArr[i]);
+        } else {
+          break;
+        }
+      }
+      return tail;
+    }
+
+    function calcShannonEntropy(seq) {
+      if (!seq || seq.length < 4) return 0.5;
+      const win = seq.slice(-20);
+      const pL = win.filter(x => x === LON).length / win.length;
+      const pN = 1 - pL;
+      let h = 0;
+      if (pL > 0) h -= pL * Math.log2(pL);
+      if (pN > 0) h -= pN * Math.log2(pN);
+      return Math.max(0, Math.min(1, h));
+    }
+
+    function getStakePctForTay(tay) {
+      if (tay === 1) return 0.40;
+      if (tay === 2) return 0.80;
+      return 1.68;
+    }
+
+    function getFilterThreshold() {
+      const mode = learnerState.filterMode || "medium";
+      if (mode === "always") return 999;
+      let base = mode === "strict" ? 48 : (mode === "extreme" ? 76 : 64);
+      if (learnerState.tayStep === 3) {
+        base = Math.min(base, 50);
+      } else if (learnerState.tayStep === 2) {
+        base = Math.min(base, 60);
+      }
+      return base;
+    }
+
+    function hasCleanShortPattern(blocks) {
+      if (!Array.isArray(blocks) || blocks.length < 3) return false;
+      const lens4 = lastLens(blocks, 4).join("-");
+      const lens3 = lastLens(blocks, 3).join("-");
+      return (
+        /(1-1-1-1|2-2-1|2-2-2|2-1-2-1|3-1-3-1|1-2-1-2|1-3-1-3)/.test(lens4) ||
+        /^(1-2-1|2-1-2|1-3-1|3-1-2|2-3-2|3-2-2|1-2-2|1-2-3|3-2-1)$/.test(lens3)
+      );
+    }
+
+    const GREEN_NUMS = new Set([1, 3, 5, 7, 9]);
+    const RED_NUMS = new Set([0, 2, 4, 6, 8]);
+    const VIOLET_NUMS = new Set([0, 5]);
+
+    function getDigitFromItem(item) {
+      if (!item) return null;
+      const d = Number(item.numsText);
+      return Number.isInteger(d) && d >= 0 && d <= 9 ? d : null;
+    }
+
+    function getBaseColorFromDigit(d) {
+      if (d === null || d === undefined) return null;
+      return GREEN_NUMS.has(d) ? "GREEN" : (RED_NUMS.has(d) ? "RED" : null);
+    }
+
+    function encodeColorBlocks(nums) {
+      const cols = nums.map(getBaseColorFromDigit).filter(Boolean);
+      if (!cols.length) return [];
+      const blocks = [];
+      let cur = cols[0], len = 1;
+      for (let i = 1; i < cols.length; i++) {
+        if (cols[i] === cur) len++;
+        else { blocks.push([cur, len]); cur = cols[i]; len = 1; }
+      }
+      blocks.push([cur, len]);
+      return blocks;
+    }
+
+    const STRUCTURAL_ROADS = [
+      // --- NHÓM 1: RA GÌ ĐÁNH ĐÓ PRO (ADAPTIVE FOLLOW STREAK) ---
+      {
+        group: "Ra Gì Đánh Đó (Follow Streak)", name: "Ra Gì Đánh Đó • Bám Bệt Thuận Đà (2–4 tay)", cap: 0.76,
+        match: (seq, bl) => bl.length >= 1 && bl[bl.length - 1][1] >= 2 && bl[bl.length - 1][1] <= 4,
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Ra Gì Đánh Đó (Follow Streak)", name: "Ra Gì Đánh Đó • Bám Bệt Trung Cao (5–7 tay)", cap: 0.73,
+        match: (seq, bl) => bl.length >= 1 && bl[bl.length - 1][1] >= 5 && bl[bl.length - 1][1] <= 7,
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Ra Gì Đánh Đó (Follow Streak)", name: "Ra Gì Đánh Đó • Bắt Nhịp Đổi Chiều Mới (1 tay sau bệt)", cap: 0.72,
+        match: (seq, bl) => bl.length >= 2 && bl[bl.length - 1][1] === 1 && bl[bl.length - 2][1] >= 2,
+        next: (seq) => seq[seq.length - 1]
+      },
+
+      // --- NHÓM 2: CẦU NGẮN & ĐẢO NHỊP (GỘP CẦU NGẮN + 1-1 + NHỊP ĐÔI) ---
+      {
+        group: "Cầu Ngắn & Đảo Nhịp", name: "Cầu Ngắn 1-1 • Đảo Nhịp 3–5 Tay", cap: 0.74,
+        match: (seq, bl) => bl.length >= 3 && bl.length <= 5 && bl.slice(-3).every(b => b[1] === 1),
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Ngắn & Đảo Nhịp", name: "Cầu Ngắn 1-1 Sâu (>= 6 Nhịp • Cảnh Báo Bẻ/Né)", cap: 0.74,
+        match: (seq, bl) => bl.length >= 6 && bl.slice(-6).every(b => b[1] === 1),
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Ngắn & Đảo Nhịp", name: "Cầu Ngắn • Gãy 1-1 Sang Bệt 2 (Bám Lệnh Mới)", cap: 0.73,
+        match: (seq, bl) => bl.length >= 4 && bl[bl.length - 1][1] === 2 && bl.slice(-4, -1).every(b => b[1] === 1),
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Ngắn & Đảo Nhịp", name: "Cầu Ngắn • Nhịp Hồi Sau Bệt (>=3 -> 1 -> Đảo)", cap: 0.73,
+        match: (seq, bl) => bl.length >= 2 && bl[bl.length - 2][1] >= 3 && bl[bl.length - 1][1] === 1,
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Ngắn & Đảo Nhịp", name: "Cầu Ngắn • Nhịp Đôi Sau Ngắt Bệt (>=3 -> 1-1)", cap: 0.72,
+        match: (seq, bl) => bl.length >= 3 && bl[bl.length - 3][1] >= 3 && bl[bl.length - 2][1] === 1 && bl[bl.length - 1][1] === 1,
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Ngắn & Đảo Nhịp", name: "Cầu Ngắn • Nhịp Đôi 2-2 Chuẩn (2-2-1 -> Bám)", cap: 0.74,
+        match: (seq, bl) => bl.length >= 3 && bl[bl.length - 3][1] === 2 && bl[bl.length - 2][1] === 2 && bl[bl.length - 1][1] === 1,
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Ngắn & Đảo Nhịp", name: "Cầu Ngắn • Nhịp Đôi 2-2 Đảo Chiều (2-2-2 -> Bẻ)", cap: 0.74,
+        match: (seq, bl) => bl.length >= 3 && bl[bl.length - 3][1] === 2 && bl[bl.length - 2][1] === 2 && bl[bl.length - 1][1] === 2,
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Ngắn & Đảo Nhịp", name: "Cầu Ngắn • Kẹp 1-2-1 (Đảo Chiều)", cap: 0.73,
+        match: (seq, bl) => bl.length >= 3 && arraysEqual(lastLens(bl, 3), [1, 2, 1]),
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Ngắn & Đảo Nhịp", name: "Cầu Ngắn • Kẹp 2-1-2 (Đảo Chiều)", cap: 0.73,
+        match: (seq, bl) => bl.length >= 3 && arraysEqual(lastLens(bl, 3), [2, 1, 2]),
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+
+      // --- NHÓM 3: CẦU BỆT & BỆT GƯƠNG ---
+      {
+        group: "Cầu Bệt & Bệt Gương", name: "Bệt Trung Bình Đang Chạy (3–5 tay)", cap: 0.74,
+        match: (seq, bl) => bl.length >= 1 && bl[bl.length - 1][1] >= 3 && bl[bl.length - 1][1] <= 5,
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Bệt & Bệt Gương", name: "Bệt Sâu Dài (6–8 tay thuận đà)", cap: 0.73,
+        match: (seq, bl) => bl.length >= 1 && bl[bl.length - 1][1] >= 6 && bl[bl.length - 1][1] <= 8,
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Bệt & Bệt Gương", name: "Bẻ Cầu Bệt Cực Đại (>= 9 tay)", cap: 0.75,
+        match: (seq, bl) => bl.length >= 1 && bl[bl.length - 1][1] >= 9,
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Bệt & Bệt Gương", name: "Bệt Gương 3-3 (3 tay trước -> Bám đủ 3)", cap: 0.74,
+        match: (seq, bl) => bl.length >= 2 && bl[bl.length - 2][1] === 3 && bl[bl.length - 1][1] === 2,
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Bệt & Bệt Gương", name: "Bẻ Đỉnh Bệt Gương 3-3 (Đủ 3-3 -> Đảo)", cap: 0.74,
+        match: (seq, bl) => bl.length >= 3 && bl[bl.length - 3][1] === 3 && bl[bl.length - 2][1] === 3 && bl[bl.length - 1][1] === 3,
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Bệt & Bệt Gương", name: "Bệt Gương 4-4 (4 tay trước -> Bám đủ 4)", cap: 0.75,
+        match: (seq, bl) => bl.length >= 2 && bl[bl.length - 2][1] === 4 && (bl[bl.length - 1][1] === 2 || bl[bl.length - 1][1] === 3),
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Bệt & Bệt Gương", name: "Bẻ Đỉnh Bệt Gương 4-4 (Đủ 4-4 -> Đảo)", cap: 0.75,
+        match: (seq, bl) => bl.length >= 2 && bl[bl.length - 2][1] === 4 && bl[bl.length - 1][1] === 4,
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Bệt & Bệt Gương", name: "Bệt Gương 5-5 (5 tay trước -> Bám đủ 5)", cap: 0.74,
+        match: (seq, bl) => bl.length >= 2 && bl[bl.length - 2][1] === 5 && bl[bl.length - 1][1] >= 3 && bl[bl.length - 1][1] <= 4,
+        next: (seq) => seq[seq.length - 1]
+      },
+
+      // --- NHÓM 4: CẦU BẬC THANG & CHU KỲ LẶP ---
+      {
+        group: "Cầu Bậc Thang & Chu Kỳ", name: "Bậc Thang Tăng Tiến (1-2-2 -> Bám lên 3)", cap: 0.73,
+        match: (seq, bl) => bl.length >= 3 && arraysEqual(lastLens(bl, 3), [1, 2, 2]),
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Bậc Thang & Chu Kỳ", name: "Đỉnh Bậc Thang 1-2-3 (Đủ 1-2-3 -> Đảo)", cap: 0.74,
+        match: (seq, bl) => bl.length >= 3 && arraysEqual(lastLens(bl, 3), [1, 2, 3]),
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Bậc Thang & Chu Kỳ", name: "Bậc Thang Giảm Dần (3-2-1 -> Đảo chu kỳ)", cap: 0.73,
+        match: (seq, bl) => bl.length >= 3 && arraysEqual(lastLens(bl, 3), [3, 2, 1]),
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Bậc Thang & Chu Kỳ", name: "Chu Kỳ 2-1 Lặp (2-1-2-1 -> Bám sang 2)", cap: 0.73,
+        match: (seq, bl) => bl.length >= 4 && arraysEqual(lastLens(bl, 4), [2, 1, 2, 1]),
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Bậc Thang & Chu Kỳ", name: "Chu Kỳ 3-1 Lặp (3-1-3-1 -> Bám sang 3)", cap: 0.74,
+        match: (seq, bl) => bl.length >= 4 && arraysEqual(lastLens(bl, 4), [3, 1, 3, 1]),
+        next: (seq) => seq[seq.length - 1]
+      },
+
+      // --- NHÓM 5: CẦU CON SỐ (0-9) & MÀU SẮC ---
+      {
+        group: "Cầu Con Số & Màu Sắc", name: "Số Tím 0 (Nhỏ Tím) -> Đảo Chiều Lên Lớn", cap: 0.73,
+        match: (seq, bl, meta) => meta?.nums?.length >= 2 && meta.nums[meta.nums.length - 1] === 0 && seq[seq.length - 2] === NHO,
+        next: () => LON
+      },
+      {
+        group: "Cầu Con Số & Màu Sắc", name: "Số Tím 5 (Lớn Tím) -> Đảo Chiều Xuống Nhỏ", cap: 0.73,
+        match: (seq, bl, meta) => meta?.nums?.length >= 2 && meta.nums[meta.nums.length - 1] === 5 && seq[seq.length - 2] === LON,
+        next: () => NHO
+      },
+      {
+        group: "Cầu Con Số & Màu Sắc", name: "Kép Số Trùng Nhau (VD: 8-8, 7-7, 0-0, 2-2)", cap: 0.74,
+        match: (seq, bl, meta) => {
+          const n = meta?.nums || [];
+          return n.length >= 2 && n[n.length - 1] !== null && n[n.length - 1] === n[n.length - 2];
+        },
+        next: (seq) => seq[seq.length - 1]
+      },
+      {
+        group: "Cầu Con Số & Màu Sắc", name: "Tam Hoa Số (3 kỳ cùng 1 số, VD: 7-7-7 -> Bẻ)", cap: 0.75,
+        match: (seq, bl, meta) => {
+          const n = meta?.nums || [];
+          return n.length >= 3 && n[n.length - 1] !== null && n[n.length - 1] === n[n.length - 2] && n[n.length - 2] === n[n.length - 3];
+        },
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Con Số & Màu Sắc", name: "Bệt Màu Xanh/Đỏ (>= 4 kỳ cùng màu -> Đảo)", cap: 0.72,
+        match: (seq, bl, meta) => {
+          const cbl = meta?.colorBlocks || [];
+          return cbl.length >= 1 && cbl[cbl.length - 1][1] >= 4;
+        },
+        next: (seq) => opp(seq[seq.length - 1])
+      },
+      {
+        group: "Cầu Con Số & Màu Sắc", name: "Đảo Màu 1-1 Liên Tiếp (>= 4 kỳ Xanh-Đỏ)", cap: 0.72,
+        match: (seq, bl, meta) => {
+          const cbl = meta?.colorBlocks || [];
+          return cbl.length >= 4 && cbl.slice(-4).every(b => b[1] === 1);
+        },
+        next: (seq) => opp(seq[seq.length - 1])
+      }
+    ];
+
+    function buildCleanRoadChain(history) {
+      if (!Array.isArray(history) || !history.length) {
+        return { chain: [], isContiguous: false, chainNote: "Rỗng", gapCount: 0 };
+      }
+
+      const byIssue = new Map();
+      for (const item of history) {
+        const issue = String(item?.issue ?? "").trim();
+        const result = item?.result;
+        if (issue && (result === LON || result === NHO)) byIssue.set(issue, { ...item, issue, result });
+      }
+      const sorted = [...byIssue.values()].sort((a, b) => compareIssues(a.issue, b.issue));
+      if (!sorted.length) return { chain: [], isContiguous: false, chainNote: "Không có bản ghi hợp lệ", gapCount: 0 };
+
+      const chain = [sorted[sorted.length - 1]];
+      let gapCount = 0;
+      for (let i = sorted.length - 2; i >= 0; i--) {
+        const next = chain[0];
+        if (!areIssuesAdjacent(sorted[i].issue, next.issue)) { gapCount++; break; }
+        chain.unshift(sorted[i]);
+      }
+      const isContiguous = chain.length >= 6;
+      return {
+        chain: chain.slice(-120),
+        isContiguous,
+        chainNote: isContiguous ? `Liền mạch ${chain.length}k` : `Đoạn liên tục ${chain.length}k`,
+        gapCount
+      };
+    }
+
+    function calcReferenceAccuracy20(seq) {
+      if (!seq || seq.length < 6) return null;
+      const start = Math.max(2, seq.length - 20);
+      let hits = 0;
+      let total = 0;
+      for (let i = start; i < seq.length - 1; i++) {
+        const sub = seq.slice(0, i + 1);
+        const bl = encodeBlocks(sub);
+        const lastBlk = bl[bl.length - 1];
+        const guess = lastBlk && lastBlk[1] >= 7
+          ? opp(sub[sub.length - 1])
+          : sub[sub.length - 1];
+        total++;
+        if (seq[i + 1] === guess) hits++;
+      }
+      if (!total) return null;
+      return Math.round((hits / total) * 100);
+    }
+
+    function evaluateBalanceEngine(seq, blocks) {
+      if (!Array.isArray(seq) || seq.length < 4) {
+        return { side: LON, pLon: 0.5, balText: "50/50", detail: "Chưa đủ chuỗi", isPostDeepStreak: false };
+      }
+
+      const short = seq.slice(-Math.min(8, seq.length));
+      const mid = seq.slice(-Math.min(24, seq.length));
+      const long = seq.slice(-Math.min(60, seq.length));
+      const rate = (arr) => (arr.filter(x => x === LON).length + 1) / (arr.length + 2);
+      const p8 = rate(short), p24 = rate(mid), p60 = rate(long);
+
+      const curBlk = blocks[blocks.length - 1] || [seq[seq.length - 1], 1];
+      const prevBlk = blocks.length >= 2 ? blocks[blocks.length - 2] : null;
+      const isPostDeepStreak = Boolean(prevBlk && prevBlk[1] >= 6 && curBlk[1] <= 2);
+
+      let pLon = 0.50;
+      if (isPostDeepStreak) {
+        pLon = curBlk[0] === LON ? 0.525 : 0.475;
+      } else if (curBlk[1] >= 2 && curBlk[1] <= 5) {
+        pLon = curBlk[0] === LON ? 0.545 : 0.455;
+      } else if (p8 < 0.28 || p8 > 0.72) {
+        pLon = 0.50 + 0.35 * (p8 - 0.50);
+      } else {
+        pLon = 0.50 + 0.38 * (0.45 * (p8 - 0.50) + 0.35 * (p24 - 0.50) + 0.20 * (p60 - 0.50));
+      }
+
+      pLon = Math.max(0.42, Math.min(0.58, pLon));
+      const last20 = seq.slice(-20);
+      const l20 = last20.filter(x => x === LON).length;
+      const n20 = last20.length - l20;
+      return {
+        side: pLon >= 0.5 ? LON : NHO,
+        pLon,
+        isPostDeepStreak,
+        balText: `${l20}L/${n20}N`,
+        detail: `8k:${Math.round(p8 * 100)}%L / 24k:${Math.round(p24 * 100)}%L / 60k:${Math.round(p60 * 100)}%L`
+      };
+    }
+
+    function evaluateRhythmAndPattern(seq, blocks, meta = {}) {
+      if (!Array.isArray(seq) || seq.length < 4 || !Array.isArray(blocks) || !blocks.length) {
+        return { matched: false, side: LON, pLon: 0.5, bestRoad: null, activeList: [] };
+      }
+
+      const nums = Array.isArray(meta.nums) ? meta.nums : [];
+      const activeList = [];
+      for (const rd of STRUCTURAL_ROADS) {
+        let matched = false;
+        try { matched = Boolean(rd.match(seq, blocks, meta)); } catch { matched = false; }
+        if (!matched) continue;
+
+        let wins = 0, total = 0;
+        for (let i = 2; i < seq.length - 1; i++) {
+          const prefix = seq.slice(0, i + 1);
+          const prefixBlocks = encodeBlocks(prefix);
+          const prefixNums = nums.slice(0, i + 1);
+          const prefixMeta = {
+            nums: prefixNums,
+            colorBlocks: encodeColorBlocks(prefixNums)
+          };
+          let historicalMatch = false;
+          try { historicalMatch = Boolean(rd.match(prefix, prefixBlocks, prefixMeta)); } catch {}
+          if (!historicalMatch) continue;
+          let forecast = null;
+          try { forecast = rd.next(prefix, prefixBlocks, prefixMeta); } catch {}
+          if (forecast !== LON && forecast !== NHO) continue;
+          total++;
+          if (forecast === seq[i + 1]) wins++;
+        }
+
+        const learned = learnerState?.roads?.[rd.name];
+        const lWins = learned ? Number(learned.wins || 0) : 0;
+        const lTotal = learned ? Number(learned.total || 0) : 0;
+
+        const combWins = wins + lWins * 1.5;
+        const combTotal = total + lTotal * 1.5;
+
+        const posterior = (combWins + 2) / (combTotal + 4);
+        const reliability = combTotal >= 1 ? Math.min(1, combTotal / 10) : 0.45;
+        const capProb = Math.min(0.69, rd.cap || 0.67);
+        const effProb = Math.max(0.52, Math.min(capProb, 0.52 + Math.max(0, posterior - 0.50) * reliability));
+
+        const targetSide = rd.next(seq, blocks, meta);
+        if (targetSide !== LON && targetSide !== NHO) continue;
+        activeList.push({
+          ...rd, targetSide, effProb,
+          score: (effProb - 0.5) * Math.sqrt(combTotal + 2),
+          samples: total, wins, historicalRate: total ? wins / total : null
+        });
+      }
+
+      if (!activeList.length) {
+        return { matched: false, side: LON, pLon: 0.5, bestRoad: null, activeList: [] };
+      }
+      activeList.sort((a, b) => b.score - a.score);
+      const best = activeList[0];
+      const pLon = best.targetSide === LON ? best.effProb : 1 - best.effProb;
+      const useful = best.effProb >= 0.52;
+      return {
+        matched: useful,
+        side: best.targetSide,
+        pLon: useful ? pLon : 0.5,
+        bestRoad: best,
+        activeList
+      };
+    }
+
+    function evaluateShortMarkov(seq) {
+      const entropy = calcShannonEntropy(seq);
+      if (!Array.isArray(seq) || seq.length < 6) return { side: LON, pLon: 0.5, entropy, samples: 0 };
+
+      const start = Math.max(0, seq.length - 100);
+      const last1 = seq[seq.length - 1];
+      let c1L = 0, c1N = 0;
+      for (let i = start; i < seq.length - 1; i++) {
+        if (seq[i] !== last1) continue;
+        const recency = 0.65 + 0.35 * ((i - start) / Math.max(1, seq.length - 1 - start));
+        if (seq[i + 1] === LON) c1L += recency; else c1N += recency;
+      }
+      const n1 = c1L + c1N;
+      const p1 = (c1L + 2) / (n1 + 4);
+
+      let c2L = 0, c2N = 0;
+      const [a, b] = seq.slice(-2);
+      for (let i = start; i < seq.length - 2; i++) {
+        if (seq[i] === a && seq[i + 1] === b) {
+          if (seq[i + 2] === LON) c2L++; else c2N++;
+        }
+      }
+      const n2 = c2L + c2N;
+      const p2 = n2 >= 3 ? (c2L + 2) / (n2 + 4) : p1;
+      const w2 = n2 >= 5 ? 0.35 : 0.15;
+      const raw = p1 * (1 - w2) + p2 * w2;
+      const pLon = Math.max(0.40, Math.min(0.60, raw));
+      return { side: pLon >= 0.5 ? LON : NHO, pLon, entropy, samples: n1, order2Samples: n2 };
+    }
+
+    function computePredictionV27(history, targetIssue = "") {
+      const cleanInfo = buildCleanRoadChain(history);
+      const workingHistory = cleanInfo.chain;
+      const validItems = workingHistory.filter(x => x.result === LON || x.result === NHO);
+      const seq = validItems.map(x => x.result);
+      const nums = validItems.map(getDigitFromItem);
+      const colorBlocks = encodeColorBlocks(nums);
+      const meta = { nums, colorBlocks };
+      const blocks = encodeBlocks(seq);
+      const curBlk = blocks[blocks.length - 1] || [LON, 1];
+      const cleanShort = hasCleanShortPattern(blocks);
+      const cleanStreak = curBlk[1] >= 2 && curBlk[1] <= 6;
+      const isMedium11 = blocks.length >= 3 && blocks.length <= 4 && blocks.slice(-3).every(b => b[1] === 1);
+      const isDeep11 = blocks.length >= 5 && blocks.slice(-5).every(b => b[1] === 1);
+
+      const bal = evaluateBalanceEngine(seq, blocks);
+      const rhy = evaluateRhythmAndPattern(seq, blocks, meta);
+      const mkv = evaluateShortMarkov(seq);
+      lastActiveRoadNames = new Set((rhy.activeList || []).map(r => r.name));
+
+      const pw = learnerState?.pillars || { road: 0.46, stat: 0.34, rand: 0.20 };
+      let wRhy = rhy.matched ? Math.max(0, Number(pw.road) || 0.46) : 0;
+      let wMkv = Math.max(0, Number(pw.stat) || 0.34);
+      let wBal = Math.max(0, Number(pw.rand) || 0.20);
+      let sum = wRhy + wMkv + wBal;
+      if (!sum) { wMkv = 0.55; wBal = 0.45; sum = 1; }
+      wRhy /= sum; wMkv /= sum; wBal /= sum;
+
+      let combinedPLon = rhy.pLon * wRhy + mkv.pLon * wMkv + bal.pLon * wBal;
+      if (curBlk[1] >= 2 && curBlk[1] <= 5 && !isDeep11) {
+        const followBias = curBlk[0] === LON ? 0.025 : -0.025;
+        combinedPLon = combinedPLon * 0.85 + (0.5 + followBias * 2) * 0.15;
+      }
+      combinedPLon = Math.max(0.40, Math.min(0.60, combinedPLon));
+      const finalSide = combinedPLon >= 0.5 ? LON : NHO;
+      const edge = Math.abs(combinedPLon - 0.5);
+      const netVotes = (rhy.matched ? (rhy.side === LON ? 1 : -1) : 0)
+        + (mkv.side === LON ? 1 : -1) + (bal.side === LON ? 1 : -1);
+
+      let diffScore = (cleanShort || cleanStreak) ? 9 : 17;
+      const diffReasons = [];
+      if (seq.length < 8) { diffScore += 16; diffReasons.push(`Chuỗi ngắn ${seq.length}k`); }
+      if (!cleanInfo.isContiguous) { diffScore += 8; diffReasons.push(cleanInfo.chainNote); }
+      if (isDeep11) {
+        diffScore += 34;
+        diffReasons.push("Cầu 1-1 kéo dài sâu -> Ngưng đợi hết cầu");
+      } else if (isMedium11 && (learnerState.filterMode === "strict")) {
+        diffScore += 10;
+        diffReasons.push("Nhịp 1-1 (lọc chặt)");
+      }
+      if (curBlk[1] >= 8) {
+        diffScore += 15;
+        diffReasons.push(`Bệt dài ${curBlk[1]} tay (cảnh báo đảo)`);
+      }
+      if (!(cleanShort || cleanStreak) && Math.abs(netVotes) <= 1) {
+        diffScore += 9;
+        diffReasons.push("Các trụ chưa đồng thuận");
+      }
+      if (!(cleanShort || cleanStreak) && mkv.entropy > 0.96) {
+        diffScore += 8;
+        diffReasons.push("Entropy cao");
+      }
+      if (edge < 0.018 && !cleanShort && !cleanStreak) {
+        diffScore += 13;
+        diffReasons.push("Biên xác suất thấp");
+      }
+      if (bal.isPostDeepStreak && !cleanShort) {
+        diffScore += 10;
+        diffReasons.push("Ổn định hậu bệt sâu");
+      }
+      diffScore = Math.max(0, Math.min(100, diffScore));
+
+      const diffThreshold = getFilterThreshold();
+      const tayStep = learnerState.tayStep || 1;
+      const stakePct = getStakePctForTay(tayStep);
+      const isSkipped = seq.length < 4 || diffScore > diffThreshold || (edge < 0.010 && !cleanShort && !cleanStreak);
+      const sideProb = finalSide === LON ? combinedPLon : 1 - combinedPLon;
+      const displayProb = Math.round(Math.max(50, Math.min(67, sideProb * 100)));
+
+      const patternSeqStr = seq.slice(-12).map(shortCode).join("") || "--";
+      const rhythmSeqStr = blocks.slice(-6).map(b => `${shortCode(b[0])}${b[1]}`).join("-") || "--";
+      const lastSideVi = vi(seq[seq.length - 1] || LON);
+      const roadFormName = rhy.matched && rhy.bestRoad
+        ? `${rhy.bestRoad.name} [${rhy.bestRoad.wins}/${rhy.bestRoad.samples} mẫu]`
+        : `Ra Gì Đánh Đó (${lastSideVi} • bệt ${curBlk[1]})`;
+      const roadGroupName = rhy.matched && rhy.bestRoad ? rhy.bestRoad.group : "Ra Gì Đánh Đó (Follow Streak)";
+      const ref20 = calcReferenceAccuracy20(seq);
+      const refSuffix = ref20 !== null ? ` • tham chiếu:${ref20}%` : "";
+      const methodName = isSkipped ? `Ngưng/Lọc (${diffScore}/${diffThreshold})`
+        : `Ra Gì Đánh Đó V27.2 • ${roadGroupName.split(" ")[0]}`;
+
+      lastTelemetry = {
+        roadName: roadFormName, roadGroup: roadGroupName, patternSeqStr, rhythmSeqStr,
+        methodName, diffScore, diffThreshold, entropy: mkv.entropy,
+        balText: `${bal.balText} • ${cleanInfo.chainNote}${refSuffix}`
+      };
+
+      return {
+        issue: targetIssue || "--", isSkipped, isRestCycle: false, tayStep, stakePct,
+        pickVi: isSkipped ? "BỎ PHIÊN" : vi(finalSide), side: isSkipped ? null : finalSide,
+        rate: displayProb, rawProbability: sideProb, edge: +(edge * 100).toFixed(2),
+        diffScore, diffThreshold,
+        roadName: rhy.matched && rhy.bestRoad ? rhy.bestRoad.name : "Ra Gì Đánh Đó",
+        roadSamples: rhy.bestRoad?.samples || 0,
+        patternSeqStr, rhythmSeqStr, methodName,
+        pillarVotes: { road: rhy.matched ? rhy.side : null, stat: mkv.side, rand: bal.side },
+        patternLabel: `${roadFormName} • Nhiễu ${diffScore}/${diffThreshold}đ`,
+        subLabel: isSkipped ? `Ngưng/Bỏ: ${diffReasons.slice(0, 3).join(", ") || "Tín hiệu yếu"}`
+          : `${methodName} • ${cleanInfo.chainNote}${refSuffix}`
+      };
+    }
+
+    function settleOutcomeV27(predMeta, actualSide) {
+      if (!predMeta || predMeta.isSkipped || predMeta.isRestCycle || !predMeta.side || !actualSide) return;
+
+      const isWin = predMeta.side === actualSide;
+      const stake = Number.isFinite(Number(predMeta.stakePct)) ? Number(predMeta.stakePct) : getStakePctForTay(predMeta.tayStep || 1);
+
+      const step = 0.025;
+      const v = predMeta.pillarVotes || {};
+      let { road, stat, rand } = learnerState.pillars;
+
+      if (v.road) road += (v.road === actualSide) ? step : -step;
+      if (v.stat) stat += (v.stat === actualSide) ? step : -step;
+      if (v.rand) rand += (v.rand === actualSide) ? step : -step;
+
+      road = Math.max(0.18, Math.min(0.65, road));
+      stat = Math.max(0.15, Math.min(0.62, stat));
+      rand = Math.max(0.10, Math.min(0.42, rand));
+      const sumP = road + stat + rand;
+      learnerState.pillars = {
+        road: +(road / sumP).toFixed(4),
+        stat: +(stat / sumP).toFixed(4),
+        rand: +(rand / sumP).toFixed(4)
+      };
+
+      if (predMeta.roadName) {
+        if (!learnerState.roads[predMeta.roadName]) {
+          learnerState.roads[predMeta.roadName] = { wins: 0, total: 0 };
+        }
+        learnerState.roads[predMeta.roadName].total += 1;
+        if (isWin) learnerState.roads[predMeta.roadName].wins += 1;
+      }
+
+      const curTay = predMeta.tayStep || 1;
+      if (isWin) {
+        const netWin = stake * 0.96;
+        learnerState.netPnlPct = +(learnerState.netPnlPct + netWin).toFixed(2);
+        learnerState.kenWins = (learnerState.kenWins || 0) + 1;
+        learnerState.tayStep = 1;
+        learnerState.lastLossSide = null;
+        learnerState.restAfterTay2 = false;
+        learnerState.restSkippedIssue = "";
+        learnerState.lossStreak = 0;
+        learnerState.lastFailedRoadName = "";
+      } else {
+        learnerState.netPnlPct = +(learnerState.netPnlPct - stake).toFixed(2);
+        learnerState.lossStreak = (learnerState.lossStreak || 0) + 1;
+        learnerState.lastFailedRoadName = predMeta.roadName || "";
+        learnerState.lastLossSide = predMeta.side;
+        if (curTay === 1) {
+          learnerState.tayStep = 2;
+          learnerState.restAfterTay2 = false;
+        } else if (curTay === 2) {
+          learnerState.tayStep = 3;
+          learnerState.restAfterTay2 = true;
+          learnerState.restSkippedIssue = "";
+        } else {
+          learnerState.kenLosses = (learnerState.kenLosses || 0) + 1;
+          learnerState.tayStep = 1;
+          learnerState.lastLossSide = null;
+          learnerState.restAfterTay2 = false;
+          learnerState.restSkippedIssue = "";
+        }
+      }
+
+      saveLearnerState();
+    }
+
+    function renderRoadStrip() {
+      const recent24 = settledHistory.slice(-24);
+      if (!recent24.length) {
+        roadStripDots.innerHTML = `<span style="font-size:11px;color:#64748b;">Chưa có dữ liệu chuỗi</span>`;
+        blockSummary.textContent = "Nhịp: --";
+        return;
+      }
+
+      roadStripDots.innerHTML = recent24.map(item => {
+        const isLon = item.result === LON;
+        const d = getDigitFromItem(item);
+        const pipCls = d === null ? "" : (VIOLET_NUMS.has(d) ? "pip-violet" : (GREEN_NUMS.has(d) ? "pip-green" : "pip-red"));
+        const pipHtml = pipCls ? `<span class="dot-color-pip ${pipCls}"></span>` : "";
+        const numHtml = d !== null ? `<span class="dot-num">${d}</span>` : "";
+        return `<span class="dot-bead ${isLon ? "dot-lon" : "dot-nho"}" title="#${item.issue}: ${item.labelVi} [${item.numsText || ""}]">${pipHtml}<span>${shortCode(item.result)}</span>${numHtml}</span>`;
+      }).join("");
+
+      const blocks = encodeBlocks(settledHistory.slice(-36).map(x => x.result));
+      const runLens = blocks.slice(-7).map(b => `${shortCode(b[0])}${b[1]}`).join("-");
+      blockSummary.textContent = `Nhịp: ${runLens}`;
+    }
+
+    function renderHistoryModal() {
+      const playedItems = evalHistory.filter(item => item.status === "WIN" || item.status === "LOSE");
+      const skipCount = evalHistory.filter(item => item.status === "SKIP").length;
+      const wins = playedItems.filter(item => item.status === "WIN").length;
+      const loses = playedItems.length - wins;
+      const winPct = playedItems.length ? Math.round((wins / playedItems.length) * 100) : 0;
+
+      historyBadge.textContent = String(playedItems.length);
+      statWin.textContent = String(wins);
+      statLose.textContent = `${loses} / ${skipCount}`;
+      statRate.textContent = `${winPct}%`;
+
+      const pnl = Number(learnerState.netPnlPct || 0);
+      statPnl.textContent = `${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}%`;
+      statPnl.style.color = pnl >= 0 ? "#4ade80" : "#f87171";
+
+      diagBar.textContent = diagText;
+
+      const p = learnerState.pillars;
+      pillarRoadWEl.textContent = `${(p.road * 100).toFixed(1)}%`;
+      pillarStatWEl.textContent = `${(p.stat * 100).toFixed(1)}%`;
+      pillarRandWEl.textContent = `${(p.rand * 100).toFixed(1)}%`;
+
+      const tay = learnerState.tayStep || 1;
+      const stake = getStakePctForTay(tay).toFixed(2);
+      if (learnerState.restAfterTay2) {
+        tayStatusPill.className = "tay-pill rest";
+        tayStatusPill.textContent = "Nghỉ 1 kỳ -> Chuẩn bị Tay 3";
+      } else if (tay === 2) {
+        tayStatusPill.className = "tay-pill tay2";
+        tayStatusPill.textContent = `Tay 2 Theo Nhịp Mới • ${stake}%`;
+      } else if (tay === 3) {
+        tayStatusPill.className = "tay-pill tay3";
+        tayStatusPill.textContent = `Tay 3 Chốt Kên • ${stake}%`;
+      } else {
+        tayStatusPill.className = "tay-pill";
+        tayStatusPill.textContent = `Tay 1 • Vốn ${stake}%`;
+      }
+
+      document.querySelectorAll("#filter-mode-group .mode-chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.mode === (learnerState.filterMode || "medium"));
+      });
+
+      const threshTxt = lastTelemetry.diffThreshold === 999 ? "∞" : `${lastTelemetry.diffThreshold}đ`;
+      engineTags.innerHTML = `
+        <span class="eng-pill">Dạng cầu: ${lastTelemetry.roadGroup}</span>
+        <span class="eng-pill">Độ nhiễu: ${lastTelemetry.diffScore}/${threshTxt}</span>
+        <span class="eng-pill">Cân bằng 20k: ${lastTelemetry.balText}</span>
+        <span class="eng-pill">Kên Thép: ${learnerState.kenWins || 0} thắng / ${learnerState.kenLosses || 0} thua</span>
+      `;
+
+      ptPatternSeqEl.textContent = lastTelemetry.patternSeqStr || "--";
+      ptPatternSeqEl.title = lastTelemetry.patternSeqStr || "--";
+      ptRhythmSeqEl.textContent = lastTelemetry.rhythmSeqStr || "--";
+      ptRhythmSeqEl.title = lastTelemetry.rhythmSeqStr || "--";
+      ptRoadFormEl.textContent = lastTelemetry.roadName || "--";
+      ptRoadFormEl.title = lastTelemetry.roadName || "--";
+      ptMethodModeEl.textContent = lastTelemetry.methodName || "--";
+      ptMethodModeEl.title = lastTelemetry.methodName || "--";
+
+      renderRoadStrip();
+
+      if (!evalHistory.length) {
+        historyList.innerHTML = `<div class="empty-msg">Đã nâng cấp lên V27.2 (Ra Gì Đánh Đó Pro + Gộp Cầu Ngắn &amp; Ngưng Cầu 1-1 Sâu). Đang chờ kỳ tiếp theo để đối chiếu.</div>`;
+        return;
+      }
+
+      historyList.innerHTML = evalHistory.map(item => {
+        const badgeCls = item.status === "WIN" ? "badge-win" : (item.status === "LOSE" ? "badge-lose" : "badge-skip");
+        const badgeTxt = item.status === "WIN" ? "ĐÚNG" : (item.status === "LOSE" ? "SAI" : "BỎ PHIÊN");
+        return `
+          <div class="hist-row">
+            <div class="hist-left">
+              <div class="hist-issue">
+                <span>#${item.issue}</span>
+                <span class="hist-pattern-tag">${item.tayLabel || "Tay 1"}</span>
+                <span class="hist-pattern-tag">${item.patternLabel || "V27.2"}</span>
+                <span style="color:#94a3b8;font-weight:500;font-size:10px;">${item.time || ""}</span>
+              </div>
+              ${item.rhythmSeqStr ? `<div class="hist-meta-sub">Nhịp: <b>${item.rhythmSeqStr}</b> • PP: <b>${item.methodName || "Hợp Nhất"}</b></div>` : ""}
+              <div class="hist-detail">
+                Chốt: <b>${item.pickVi}${item.status !== "SKIP" ? ` (${item.rate}%)` : ""}</b> • Về: <b>${item.actualVi}</b>${item.numsText ? ` [${item.numsText}]` : ""}
+              </div>
+            </div>
+            <span class="hist-badge ${badgeCls}">${badgeTxt}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function initStrategyTabsAndRoads() {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          const target = document.getElementById(`tab-${btn.dataset.tab}`);
+          if (target) target.classList.add("active");
+          if (btn.dataset.tab === "roads") renderRoadLibrary();
+        });
+      });
+
+      document.querySelectorAll("#filter-mode-group .mode-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          learnerState.filterMode = btn.dataset.mode;
+          saveLearnerState();
+          if (activePrediction && activePrediction.issue !== "--") {
+            const refreshed = computePredictionV27(settledHistory, activePrediction.issue);
+            activePrediction = { issue: activePrediction.issue, ...refreshed };
+            saveActivePrediction(activePrediction);
+          }
+          renderHistoryModal();
+          renderBubble();
+        });
+      });
+
+      const select = document.getElementById("groupFilter");
+      const groups = [...new Set(STRUCTURAL_ROADS.map(r => r.group))];
+      groups.forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g;
+        opt.textContent = g;
+        select.appendChild(opt);
+      });
+      document.getElementById("totalRoadsBadge").textContent = `${STRUCTURAL_ROADS.length} mẫu`;
+      document.getElementById("searchInput").addEventListener("input", renderRoadLibrary);
+      select.addEventListener("change", renderRoadLibrary);
+      renderRoadLibrary();
+    }
+
+    function renderRoadLibrary() {
+      const kw = (document.getElementById("searchInput")?.value || "").trim().toLowerCase();
+      const grp = document.getElementById("groupFilter")?.value || "ALL";
+      const container = document.getElementById("roadContainer");
+      if (!container) return;
+
+      const filtered = STRUCTURAL_ROADS.filter(r => {
+        const matchGrp = grp === "ALL" || r.group === grp;
+        const matchKw = !kw || r.name.toLowerCase().includes(kw) || r.group.toLowerCase().includes(kw);
+        return matchGrp && matchKw;
+      });
+
+      const grouped = {};
+      for (const r of filtered) {
+        if (!grouped[r.group]) grouped[r.group] = [];
+        grouped[r.group].push(r);
+      }
+
+      if (!Object.keys(grouped).length) {
+        container.innerHTML = `<div class="empty-msg">Không tìm thấy mẫu cầu phù hợp.</div>`;
+        return;
+      }
+
+      container.innerHTML = Object.entries(grouped).map(([gName, items]) => `
+        <div class="r-group-box">
+          <div class="r-group-head">
+            <span>【${gName}】</span>
+            <span>${items.length} mẫu</span>
+          </div>
+          <div class="r-items-grid">
+            ${items.map((item, i) => {
+              const isMatched = lastActiveRoadNames.has(item.name);
+              return `
+                <div class="r-item-row ${isMatched ? "matched" : ""}">
+                  <span>${i + 1}. ${item.name}${isMatched ? " 🟢" : ""}</span>
+                  <span class="r-item-cap">Cap: ${(item.cap * 100).toFixed(1)}%</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    (function enableTouchDrag() {
+      let dragging = false;
+      let moved = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      function onStart(clientX, clientY) {
+        dragging = true;
+        moved = false;
+        const rect = robotWidget.getBoundingClientRect();
+        origLeft = rect.left;
+        origTop = rect.top;
+        startX = clientX;
+        startY = clientY;
+        robotWidget.style.right = "auto";
+        robotWidget.style.left = `${origLeft}px`;
+        robotWidget.style.top = `${origTop}px`;
+        robotBtn.classList.add("dragging");
+      }
+
+      function onMove(clientX, clientY, e) {
+        if (!dragging) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+          moved = true;
+          if (e && e.cancelable) e.preventDefault();
+        }
+        const maxX = Math.max(6, window.innerWidth - robotWidget.offsetWidth - 6);
+        const maxY = Math.max(6, window.innerHeight - robotWidget.offsetHeight - 6);
+        robotWidget.style.left = `${Math.max(6, Math.min(maxX, origLeft + dx))}px`;
+        robotWidget.style.top = `${Math.max(6, Math.min(maxY, origTop + dy))}px`;
+      }
+
+      function onEnd() {
+        if (!dragging) return;
+        dragging = false;
+        robotBtn.classList.remove("dragging");
+        if (moved) saveWidgetPos();
+      }
+
+      robotBtn.addEventListener("touchstart", (e) => {
+        const t = e.touches[0];
+        if (t) onStart(t.clientX, t.clientY);
+      }, { passive: true });
+
+      window.addEventListener("touchmove", (e) => {
+        if (!dragging) return;
+        const t = e.touches[0];
+        if (t) onMove(t.clientX, t.clientY, e);
+      }, { passive: false });
+
+      window.addEventListener("touchend", onEnd);
+      window.addEventListener("touchcancel", onEnd);
+
+      robotBtn.addEventListener("mousedown", (e) => onStart(e.clientX, e.clientY));
+      window.addEventListener("mousemove", (e) => onMove(e.clientX, e.clientY, e));
+      window.addEventListener("mouseup", onEnd);
+    })();
+
+    historyToggleBtn.addEventListener("click", () => {
+      renderHistoryModal();
+      historyModal.classList.remove("hidden");
+    });
+
+    closeHistoryBtn.addEventListener("click", () => {
+      historyModal.classList.add("hidden");
+    });
+
+    historyModal.addEventListener("click", (e) => {
+      if (e.target === historyModal) historyModal.classList.add("hidden");
+    });
+
+    clearHistoryBtn.addEventListener("click", () => {
+      settledHistory.length = 0;
+      evalHistory = [];
+      learnerState = createDefaultLearnerState();
+      activePrediction = null;
+      lastSeenSettledKey = "";
+      safeRemoveStorage(STORAGE_KEY);
+      safeRemoveStorage(LEARNER_KEY);
+      safeRemoveStorage(SETTLED_SEQ_KEY);
+      safeRemoveStorage(LAST_KEY_STORAGE);
+      safeRemoveStorage(ACTIVE_PRED_KEY);
+      renderHistoryModal();
+      renderBubble();
+    });
+
+    function normalizeSideToken(rawVal) {
+      const s = String(rawVal ?? "").trim().toUpperCase();
+      if (s === "L" || s === "LON" || s === "LỚN" || s === "BIG" || s === "T" || s === "TAI" || s === "TÀI") {
+        return LON;
+      }
+      if (s === "N" || s === "NHO" || s === "NHỎ" || s === "SMALL" || s === "X" || s === "XIU" || s === "XỈU") {
+        return NHO;
+      }
+      if (/^[0-9]$/.test(s)) {
+        const num = Number(s);
+        return num >= 5 ? LON : NHO;
+      }
+      return null;
+    }
+
+    function parseHistoryItem(item) {
+      if (!item || typeof item !== "object") return null;
+      const issueRaw = item.issueNumber ?? item.issue ?? item.period ?? item.roundId ?? item.Phien ?? "";
+      const maPhien = String(issueRaw).trim();
+      if (!maPhien || !/^\d{4,}$/.test(maPhien)) return null;
+      const rawNum = item.number ?? item.premium ?? item.result ?? item.openCode ?? item.Ket_qua ?? "";
+      const token = String(rawNum).trim();
+      const strictDigit = /^\d$/.test(token);
+      const so = strictDigit ? Number(token) : NaN;
+      const side = strictDigit ? (so >= 5 ? LON : NHO) : normalizeSideToken(token);
+      if (side !== LON && side !== NHO) return null;
+      return { issue: maPhien, result: side, labelVi: vi(side), numsText: strictDigit ? String(so) : "" };
+    }
+
+    function extractHistoryList(payload) {
+      if (Array.isArray(payload)) return payload;
+      if (!payload || typeof payload !== "object") return [];
+      const d = payload.data;
+      return (d && d.list) || payload.list || payload.items || (Array.isArray(d) ? d : []) || [];
+    }
+
+    async function fetchJsonWithFallback(targetUrl, timeoutMs = WINGO_API.timeoutMs) {
+      const candidates = [
+        { label: "Direct", url: targetUrl, wrapped: false },
+        { label: "CORS Proxy 1", url: `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`, wrapped: false },
+        { label: "CORS Proxy 2", url: `https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, wrapped: true }
+      ];
+
+      let lastError = "Không thể kết nối API";
+
+      for (const c of candidates) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const start = performance.now();
+
+        try {
+          const res = await fetch(c.url, {
+            method: "GET",
+            cache: "no-store",
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+
+          if (!res.ok) {
+            lastError = `HTTP ${res.status}`;
+            continue;
+          }
+
+          const raw = await res.json();
+          const data = c.wrapped && typeof raw?.contents === "string"
+            ? JSON.parse(raw.contents)
+            : raw;
+
+          if (data && typeof data === "object") {
+            return {
+              ok: true,
+              source: c.label,
+              latencyMs: Math.round(performance.now() - start),
+              data
+            };
+          }
+        } catch (err) {
+          clearTimeout(timer);
+          lastError = err?.name === "AbortError" ? "Timeout" : "Lỗi mạng/CORS";
+        }
+      }
+
+      return { ok: false, error: lastError, data: null };
+    }
+
+    async function getWinGoSnapshot(pageSize = 50) {
+      const ts = Date.now();
+      const [stateRes, histRes] = await Promise.all([
+        fetchJsonWithFallback(WINGO_API.state(ts)),
+        fetchJsonWithFallback(WINGO_API.historyPage(1, pageSize, ts))
+      ]);
+      const currentRaw = stateRes.ok ? (stateRes.data?.current || stateRes.data?.data?.current) : null;
+      const currentIssue = String(currentRaw?.issueNumber ?? currentRaw?.issue ?? "").trim();
+      const current = {
+        issue: /^\d{4,}$/.test(currentIssue) ? currentIssue : "",
+        endTime: Number(currentRaw?.endTime) || 0
+      };
+      const rawList = histRes.ok ? extractHistoryList(histRes.data) : [];
+      const history = Array.isArray(rawList) ? rawList.map(parseHistoryItem).filter(Boolean) : [];
+      const dedupMap = new Map();
+      for (const h of history) dedupMap.set(h.issue, h);
+      const uniqueHistory = [...dedupMap.values()].sort((a, b) => compareIssues(b.issue, a.issue));
+      const historyOk = Boolean(histRes.ok && uniqueHistory.length);
+      return {
+        ok: historyOk,
+        stateOk: Boolean(stateRes.ok), historyOk,
+        source: [stateRes.ok ? stateRes.source : "", histRes.ok ? histRes.source : ""].filter(Boolean).join(" + "),
+        latencyMs: Math.max(stateRes.latencyMs || 0, histRes.latencyMs || 0),
+        error: !historyOk ? (histRes.error || "API lịch sử không trả về kỳ hợp lệ") : (!stateRes.ok ? "API phiên hiện tại tạm lỗi" : ""),
+        current, history: uniqueHistory
+      };
+    }
+
+    function seedHistoryFromParsedList(parsedList) {
+      if (!Array.isArray(parsedList) || !parsedList.length) return;
+      const byIssue = new Map(settledHistory.map(x => [String(x.issue), x]));
+      let changed = false;
+      for (const it of [...parsedList].reverse()) {
+        if (!it?.issue || (it.result !== LON && it.result !== NHO)) continue;
+        const old = byIssue.get(String(it.issue));
+        const next = { issue: String(it.issue), result: it.result, labelVi: it.labelVi || vi(it.result), numsText: it.numsText || "" };
+        if (!old || old.result !== next.result || old.numsText !== next.numsText) {
+          byIssue.set(next.issue, next);
+          changed = true;
+        }
+      }
+      if (changed) {
+        settledHistory.splice(0, settledHistory.length, ...[...byIssue.values()].sort((a, b) => compareIssues(a.issue, b.issue)).slice(-500));
+        saveSettledHistory();
+      }
+    }
+
+    function renderBubble() {
+      const now = Date.now();
+      if (outcomeMessage && now < outcomeAlertUntil) {
+        const isWin = outcomeMessage.status === "WIN";
+        const isSkip = outcomeMessage.status === "SKIP";
+        robotBubble.className = isWin ? "win" : (isSkip ? "skip" : "lose");
+        robotBubble.innerHTML = `
+          <div class="bubble-issue">#${outcomeMessage.issue}</div>
+          <div class="bubble-pred">${isWin ? "ĐÚNG" : (isSkip ? "ĐÃ BỎ PHIÊN" : "SAI")} (${outcomeMessage.actualVi})</div>
+          <div class="bubble-pattern">${outcomeMessage.patternLabel || ""}</div>
+          <div class="bubble-sub">${outcomeMessage.subLabel || ""}</div>
+        `;
+        return;
+      }
+
+      const pred = activePrediction || computePredictionV27(settledHistory);
+      robotBubble.className = (pred.isSkipped || pred.isRestCycle) ? "skip" : "";
+      const targetIssue = pred.issue && pred.issue !== "--" ? `#${pred.issue}` : "#--";
+      const tayTag = pred.isRestCycle
+        ? "Nghỉ 1 kỳ sau Tay 2"
+        : `Tay ${pred.tayStep || 1} (${(pred.stakePct || 0.4).toFixed(2)}%)`;
+
+      robotBubble.innerHTML = `
+        <div class="bubble-issue">${targetIssue} • ${tayTag}</div>
+        <div class="bubble-pred">${pred.isSkipped || pred.isRestCycle ? pred.pickVi : `${pred.pickVi} ${pred.rate}%`}</div>
+        <div class="bubble-pattern">${pred.patternLabel}</div>
+        <div class="bubble-sub">${pred.subLabel || ""}</div>
+      `;
+    }
+
+    function triggerOutcomeFor4Seconds(issue, status, actualVi, patternLabel, subLabel) {
+      outcomeMessage = { issue, status, actualVi, patternLabel, subLabel };
+      outcomeAlertUntil = Date.now() + 4000;
+      renderBubble();
+
+      clearTimeout(resetAlertTimer);
+      resetAlertTimer = setTimeout(() => {
+        outcomeMessage = null;
+        outcomeAlertUntil = 0;
+        renderBubble();
+      }, 4000);
+    }
+
+    async function updateBot() {
+      if (isPolling) return;
+      isPolling = true;
+
+      try {
+        const snap = await getWinGoSnapshot(100);
+        if (!snap.ok) {
+          throw new Error(snap.error || "Không lấy được lịch sử WinGo hợp lệ");
+        }
+
+        if (snap.history.length) {
+          seedHistoryFromParsedList(snap.history);
+        }
+
+        const latest = snap.history.length ? snap.history[0] : null;
+        const settledIssue = latest?.issue || "--";
+        const side = latest?.result || null;
+        const actualVi = side ? vi(side) : "--";
+        const numsText = latest?.numsText || "";
+
+        let nextIssue = snap.stateOk ? (snap.current?.issue || "") : "";
+        if (!nextIssue || (settledIssue !== "--" && compareIssues(nextIssue, settledIssue) <= 0)) nextIssue = "";
+
+        const settledKey = settledIssue !== "--" && side ? `${settledIssue}:${side}:${numsText}` : "";
+        const isNewSettledResult = Boolean(settledKey && settledKey !== lastSeenSettledKey);
+
+        const contiguousCount = getContiguousTail(settledHistory).length;
+        diagText = `${snap.source} ${snap.latencyMs}ms | Kỳ về: #${settledIssue} (${actualVi} ${numsText}) | Liền mạch: ${contiguousCount}/${settledHistory.length} tay`;
+
+        if (isNewSettledResult) {
+          lastSeenSettledKey = settledKey;
+          saveLastSeenSettledKey(settledKey);
+        }
+
+        if (activePrediction && activePrediction.issue !== "--" && snap.history.length) {
+          const matchedItem = snap.history.find(h => h.issue === activePrediction.issue);
+          if (matchedItem) {
+            const evalIssue = matchedItem.issue;
+            const evalActualSide = matchedItem.result;
+            const evalActualVi = vi(evalActualSide);
+            const evalNumsText = matchedItem.numsText || "";
+
+            if (activePrediction.isRestCycle) {
+              learnerState.restAfterTay2 = false;
+              learnerState.restSkippedIssue = evalIssue;
+              saveLearnerState();
+              triggerOutcomeFor4Seconds(
+                evalIssue,
+                "SKIP",
+                evalActualVi,
+                "Xong kỳ nghỉ sau Tay 2",
+                "Mở khóa phân tích chốt Tay 3 (1.68%)"
+              );
+            } else if (activePrediction.isSkipped) {
+              triggerOutcomeFor4Seconds(
+                evalIssue,
+                "SKIP",
+                evalActualVi,
+                activePrediction.patternLabel,
+                activePrediction.subLabel
+              );
+              if (!evalHistory.some(item => item.issue === evalIssue)) {
+                evalHistory.unshift({
+                  issue: evalIssue,
+                  tayLabel: `Tay ${activePrediction.tayStep || 1}`,
+                  pickVi: "BỎ PHIÊN",
+                  rate: activePrediction.rate,
+                  patternLabel: activePrediction.patternLabel,
+                  rhythmSeqStr: activePrediction.rhythmSeqStr || "",
+                  methodName: activePrediction.methodName || "Lọc Bỏ Nhiễu",
+                  actualVi: evalActualVi,
+                  numsText: evalNumsText,
+                  status: "SKIP",
+                  time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+                });
+                saveEvalHistory();
+              }
+            } else {
+              const isWin = activePrediction.side === evalActualSide;
+              settleOutcomeV27(activePrediction, evalActualSide);
+              triggerOutcomeFor4Seconds(
+                evalIssue,
+                isWin ? "WIN" : "LOSE",
+                evalActualVi,
+                activePrediction.patternLabel,
+                activePrediction.subLabel
+              );
+
+              if (!evalHistory.some(item => item.issue === evalIssue)) {
+                evalHistory.unshift({
+                  issue: evalIssue,
+                  tayLabel: `Tay ${activePrediction.tayStep || 1} (${(activePrediction.stakePct || 0.4).toFixed(2)}%)`,
+                  pickVi: activePrediction.pickVi,
+                  rate: activePrediction.rate,
+                  patternLabel: activePrediction.patternLabel,
+                  rhythmSeqStr: activePrediction.rhythmSeqStr || "",
+                  methodName: activePrediction.methodName || "Hợp Nhất V27.2",
+                  actualVi: evalActualVi,
+                  numsText: evalNumsText,
+                  status: isWin ? "WIN" : "LOSE",
+                  time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+                });
+                saveEvalHistory();
+              }
+            }
+
+            activePrediction = null;
+            saveActivePrediction(null);
+          } else if (settledIssue !== "--" && compareIssues(activePrediction.issue, settledIssue) < 0) {
+            activePrediction = null;
+            saveActivePrediction(null);
+          }
+        }
+
+        const isValidNextIssue =
+          settledHistory.length >= 3 &&
+          nextIssue &&
+          nextIssue !== "--" &&
+          settledIssue !== "--" &&
+          nextIssue !== settledIssue &&
+          areIssuesAdjacent(settledIssue, nextIssue);
+
+        if (isValidNextIssue && (!activePrediction || activePrediction.issue !== nextIssue)) {
+          if (learnerState.restAfterTay2) {
+            const preview = computePredictionV27(settledHistory, nextIssue);
+            activePrediction = {
+              issue: nextIssue,
+              isSkipped: true,
+              isRestCycle: true,
+              tayStep: 3,
+              stakePct: 1.68,
+              pickVi: "NGHỈ 1 KỲ",
+              side: null,
+              rate: 0,
+              rhythmSeqStr: preview.rhythmSeqStr,
+              methodName: "Nghỉ 1 Kỳ Cắt Cầu Loạn",
+              patternLabel: "Quy tắc thép: Nghỉ 1 kỳ sau gãy Tay 2",
+              subLabel: "Chờ mở thưởng xong mới chốt Tay 3 (1.68%)"
+            };
+          } else {
+            const nextPred = computePredictionV27(settledHistory, nextIssue);
+            activePrediction = {
+              issue: nextIssue,
+              ...nextPred
+            };
+          }
+          saveActivePrediction(activePrediction);
+        }
+
+        if (!historyModal.classList.contains("hidden")) {
+          renderHistoryModal();
+          if (document.getElementById("tab-roads")?.classList.contains("active")) {
+            renderRoadLibrary();
+          }
+        } else {
+          const playedCount = evalHistory.filter(i => i.status === "WIN" || i.status === "LOSE").length;
+          historyBadge.textContent = String(playedCount);
+        }
+
+        renderBubble();
+      } catch (err) {
+        diagText = `WinGo API Lỗi: ${err?.message || "Không tải được"}`;
+        if (!activePrediction && settledHistory.length >= 3) {
+          const fallbackPred = computePredictionV27(settledHistory, "--");
+          activePrediction = { issue: "--", ...fallbackPred };
+        }
+        if (!historyModal.classList.contains("hidden")) {
+          renderHistoryModal();
+        }
+        renderBubble();
+      } finally {
+        isPolling = false;
+      }
+    }
+
+    initStrategyTabsAndRoads();
+    applySavedWidgetPos();
+    renderHistoryModal();
+    renderBubble();
+    updateBot();
+    setInterval(updateBot, WINGO_API.pollIntervalMs);
+  </script>
+</body>
+</html>
